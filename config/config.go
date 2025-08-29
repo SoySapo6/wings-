@@ -300,6 +300,12 @@ type Token struct {
 	Token string
 }
 
+// ProotConfiguration defines the configuration for the proot environment.
+type ProotConfiguration struct {
+	// The path to the proot binary.
+	BinPath string `default:"/usr/bin/proot" yaml:"bin_path"`
+}
+
 type Configuration struct {
 	Token Token `json:"-" yaml:"-"`
 
@@ -323,9 +329,13 @@ type Configuration struct {
 	// validate against it.
 	AuthenticationToken string `json:"token" yaml:"token"`
 
+	// The environment to use for running servers.
+	Environment string `default:"docker" yaml:"environment"`
+
 	Api    ApiConfiguration    `json:"api" yaml:"api"`
 	System SystemConfiguration `json:"system" yaml:"system"`
 	Docker DockerConfiguration `json:"docker" yaml:"docker"`
+	Proot  ProotConfiguration  `json:"proot" yaml:"proot"`
 
 	// Defines internal throttling configurations for server processes to prevent
 	// someone from running an endless loop that spams data to logs.

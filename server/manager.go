@@ -18,6 +18,7 @@ import (
 	"github.com/pterodactyl/wings/config"
 	"github.com/pterodactyl/wings/environment"
 	"github.com/pterodactyl/wings/environment/docker"
+	"github.com/pterodactyl/wings/environment/proot"
 	"github.com/pterodactyl/wings/remote"
 	"github.com/pterodactyl/wings/server/filesystem"
 )
@@ -212,16 +213,35 @@ func (m *Manager) InitServer(data remote.ServerConfigurationResponse) (*Server, 
 	}
 
 	envCfg := environment.NewConfiguration(settings, s.GetEnvironmentVariables())
-	meta := docker.Metadata{
-		Image: s.Config().Container.Image,
+
+	var env environment.ProcessEnvironment
+
+	switch config.Get().Environment {
+	case "proot":
+		var bindings []string
+		for _, mount := range s.Mounts() {
+			bindings = append(bindings, fmt.Sprintf("%s:%s", mount.Source, mount.Target))
+		}
+		meta := proot.Metadata{
+			RootFS:     s.Filesystem().Path(),
+			Invocation: s.Config().Invocation,
+			Cwd:        s.Filesystem().Path(),
+			Bindings:   bindings,
+		}
+		env, err = proot.New(s.ID(), &meta, envCfg)
+	default:
+		meta := docker.Metadata{
+			Image: s.Config().Container.Image,
+		}
+		env, err = docker.New(s.ID(), &meta, envCfg)
 	}
 
-	if env, err := docker.New(s.ID(), &meta, envCfg); err != nil {
+	if err != nil {
 		return nil, err
-	} else {
-		s.Environment = env
-		s.StartEventListeners()
 	}
+
+	s.Environment = env
+	s.StartEventListeners()
 
 	// If the server's data directory exists, force disk usage calculation.
 	if _, err := os.Stat(s.Filesystem().Path()); err == nil {

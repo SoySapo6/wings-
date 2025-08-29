@@ -20,8 +20,16 @@ type Stats struct {
 	// Current network transmit in & out for a container.
 	Network NetworkStats `json:"network"`
 
+	// The current disk space being used by the server.
+	Disk DiskStats `json:"disk"`
+
 	// The current uptime of the container, in milliseconds.
 	Uptime int64 `json:"uptime"`
+}
+
+type DiskStats struct {
+	ReadBytes  uint64 `json:"read_bytes"`
+	WriteBytes uint64 `json:"write_bytes"`
 }
 
 type NetworkStats struct {
